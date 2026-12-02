@@ -7,16 +7,19 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using KnitFlow_Api.Services.LogServices;
 
 namespace KnitFlow_Api.Services.AuthServices
 {
     public class AuthServices : IAuthService
     {
         private readonly KnitFlowContext _context;
+        private readonly ILogsServices _logService;
 
-        public AuthServices(KnitFlowContext context)
+        public AuthServices(KnitFlowContext context, ILogsServices logsServices)
         {
             _context = context;
+            _logService = logsServices;
         }
         public async Task<(bool Success, string Message, LoginResponseDto Data)> LoginAsync(LoginDto dto, string ipAddress)
         {
@@ -69,6 +72,8 @@ namespace KnitFlow_Api.Services.AuthServices
                     attempt.BannedUntil = now.AddHours(24);
                     await _context.SaveChangesAsync();
 
+                    await _logService.AddLogAsync("Danger", $"{ipAddress} IP adresi 3 hatalı giriş nedeniyle 24 saat engellendi (Denenen: {dto.UserName}).");
+
                     var acilisZamani = attempt.BannedUntil.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
                     return (false, $"3 kez hatalı giriş yaptınız. Engeliniz {acilisZamani} tarihine kadar (24 saat) sürecektir.", null);
                 }
@@ -91,6 +96,8 @@ namespace KnitFlow_Api.Services.AuthServices
 
             var expiresAt = dto.RememberMe ? now.AddDays(7) : now.AddHours(12);
             var token = CreateToken(user, expiresAt);
+
+            await _logService.AddLogAsync("Info", $"{user.FullName} sisteme giriş yaptı ({ipAddress}).", user.UserId);
 
             return (true, "Giriş başarılı.", new LoginResponseDto
             {

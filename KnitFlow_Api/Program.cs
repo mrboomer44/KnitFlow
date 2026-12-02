@@ -1,6 +1,7 @@
 using DotNetEnv;
 using KnitFlow_Api.Context;
 using KnitFlow_Api.Services.AuthServices;
+using KnitFlow_Api.Services.LogServices;
 using KnitFlow_Api.Services.UserServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -16,6 +17,7 @@ builder.Services.AddSingleton<DepperContext>();
 builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IAuthService, AuthServices>();
+builder.Services.AddScoped<ILogsServices, LogServices>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
